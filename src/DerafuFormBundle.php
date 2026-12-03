@@ -27,7 +27,7 @@ use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 /**
  * Integrates package services with Symfony's Twig, translator and form paths.
  */
-final class FormBundle extends AbstractBundle
+final class DerafuFormBundle extends AbstractBundle
 {
     protected string $extensionAlias = 'derafu_form';
 

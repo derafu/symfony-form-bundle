@@ -13,8 +13,8 @@ declare(strict_types=1);
 namespace Derafu\TestsFormBundle\Fixture;
 
 use Composer\InstalledVersions;
-use Derafu\FormBundle\FormBundle;
-use Derafu\TranslationBundle\TranslationBundle;
+use Derafu\FormBundle\DerafuFormBundle;
+use Derafu\TranslationBundle\DerafuTranslationBundle;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\TwigBundle\TwigBundle;
 use Symfony\Component\Config\FileLocator;
@@ -50,8 +50,8 @@ final class Kernel extends BaseKernel
     {
         yield new FrameworkBundle();
         yield new TwigBundle();
-        yield new TranslationBundle();
-        yield new FormBundle();
+        yield new DerafuTranslationBundle();
+        yield new DerafuFormBundle();
         yield from $this->resourceBundles;
     }
 

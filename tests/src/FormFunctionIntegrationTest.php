@@ -21,7 +21,7 @@ use Derafu\FormBundle\DependencyInjection\Compiler\FormPathsPass;
 use Derafu\FormBundle\DependencyInjection\Compiler\FormTemplatesPass;
 use Derafu\FormBundle\DependencyInjection\Compiler\ImportMapEntriesPass;
 use Derafu\FormBundle\DependencyInjection\Compiler\RegisterCsrfTokenManagerPass;
-use Derafu\FormBundle\FormBundle;
+use Derafu\FormBundle\DerafuFormBundle;
 use Derafu\FormBundle\Twig\FormIntegrationExtension;
 use Derafu\FormBundle\Twig\Node\FormFunctionExpression;
 use Derafu\FormBundle\Twig\NodeVisitor\FormFunctionNodeVisitor;
@@ -52,7 +52,7 @@ use Twig\TwigFunction;
 #[CoversClass(FormIntegrationExtension::class)]
 #[CoversClass(FormFunctionExpression::class)]
 #[CoversClass(FormFunctionNodeVisitor::class)]
-#[UsesClass(FormBundle::class)]
+#[UsesClass(DerafuFormBundle::class)]
 #[UsesClass(FormPathsPass::class)]
 #[UsesClass(FormTemplatesPass::class)]
 #[UsesClass(ImportMapEntriesPass::class)]

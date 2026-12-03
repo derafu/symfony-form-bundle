@@ -24,7 +24,7 @@ use Derafu\FormBundle\DependencyInjection\Compiler\FormPathsPass;
 use Derafu\FormBundle\DependencyInjection\Compiler\FormTemplatesPass;
 use Derafu\FormBundle\DependencyInjection\Compiler\ImportMapEntriesPass;
 use Derafu\FormBundle\DependencyInjection\Compiler\RegisterCsrfTokenManagerPass;
-use Derafu\FormBundle\FormBundle;
+use Derafu\FormBundle\DerafuFormBundle;
 use Derafu\TestsFormBundle\Fixture\EmptyBundle;
 use Derafu\TestsFormBundle\Fixture\FirstBundle;
 use Derafu\TestsFormBundle\Fixture\Kernel;
@@ -39,7 +39,7 @@ use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpKernel\Bundle\BundleInterface;
 
-#[CoversClass(FormBundle::class)]
+#[CoversClass(DerafuFormBundle::class)]
 #[CoversClass(FormPathsPass::class)]
 #[CoversClass(FormTemplatesPass::class)]
 #[CoversClass(ImportMapEntriesPass::class)]
@@ -118,7 +118,7 @@ final class BundleIntegrationTest extends TestCase
     public function testBundleCompilesAndResolvesItsRealServices(): void
     {
         $container = $this->container();
-        $bundle = new FormBundle();
+        $bundle = new DerafuFormBundle();
         $extension = $bundle->getContainerExtension();
         self::assertInstanceOf(PrependExtensionInterface::class, $extension);
         self::assertSame($extension, $bundle->getContainerExtension());
@@ -155,7 +155,7 @@ final class BundleIntegrationTest extends TestCase
     public function testFormsAreRegisteredInOverrideOrderAndTheApplicationWins(): void
     {
         $container = $this->container();
-        $extension = (new FormBundle())->getContainerExtension();
+        $extension = (new DerafuFormBundle())->getContainerExtension();
         self::assertNotNull($extension);
         $extension->load([], $container);
         $container->setParameter('kernel.bundles_metadata', [
@@ -218,7 +218,7 @@ final class BundleIntegrationTest extends TestCase
         $container = $this->container();
         $container->setParameter('kernel.project_dir', []);
         $this->expectException(TypeMismatchException::class);
-        $extension = (new FormBundle())->getContainerExtension();
+        $extension = (new DerafuFormBundle())->getContainerExtension();
         self::assertInstanceOf(PrependExtensionInterface::class, $extension);
         $extension->prepend($container);
     }
