@@ -60,6 +60,8 @@ final class Kernel extends BaseKernel
         $loader->load(function (ContainerBuilder $container): void {
             $container->loadFromExtension('framework', [
                 'secret' => 'form-bundle-test-secret',
+                // The test container, to reach the private services.
+                'test' => true,
                 'default_locale' => 'es',
                 'translator' => ['fallbacks' => ['en']],
                 'form' => ['enabled' => $this->nativeForms],

@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Derafu\FormBundle\DependencyInjection\Compiler;
 
+use Composer\InstalledVersions;
 use Derafu\Array\ArrayReader;
 use Derafu\Value\ValueType;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
@@ -27,11 +28,17 @@ use Symfony\Component\DependencyInjection\Exception\RuntimeException;
  */
 final class ImportMapEntriesPass implements CompilerPassInterface
 {
-    /** Namespace prefix registered by FormExtension::prepend(). */
+    /** Namespace prefix registered by DerafuFormBundle::prependExtension(). */
     private const string NAMESPACE = 'derafu-form';
 
-    /** Path relative to kernel.project_dir where the JS files live. */
-    private const string JS_DIR = 'vendor/derafu/form/resources/js';
+    /**
+     * The directory of the JS files of derafu/form, where Composer installed
+     * the package (also with a custom vendor directory).
+     */
+    public static function scriptsDirectory(): string
+    {
+        return InstalledVersions::getInstallPath('derafu/form') . '/resources/js';
+    }
 
     /**
      * {@inheritDoc}
@@ -51,7 +58,7 @@ final class ImportMapEntriesPass implements CompilerPassInterface
             throw new RuntimeException(sprintf('Cannot read import map: %s', $importMapPath));
         }
 
-        $entries = $this->discoverEntries($projectDir);
+        $entries = $this->discoverEntries();
         $current = ArrayReader::fromArray(
             ['entries' => require $importMapPath],
             source: $importMapPath,
@@ -69,16 +76,11 @@ final class ImportMapEntriesPass implements CompilerPassInterface
     }
 
     /** @return array<string, array<string, string>> */
-    private function discoverEntries(string $projectDir): array
+    private function discoverEntries(): array
     {
-        $jsDir   = $projectDir . '/' . self::JS_DIR;
         $entries = [];
 
-        if (!is_dir($jsDir)) {
-            return $entries;
-        }
-
-        foreach (glob($jsDir . '/*.js') ?: [] as $file) {
+        foreach (glob(self::scriptsDirectory() . '/*.js') ?: [] as $file) {
             $logicalPath           = self::NAMESPACE . '/' . basename($file);
             $entries[$logicalPath] = ['path' => $logicalPath];
         }

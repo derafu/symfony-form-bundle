@@ -63,13 +63,12 @@ final class DerafuFormBundle extends AbstractBundle
      */
     public function prependExtension(ContainerConfigurator $configurator, ContainerBuilder $container): void
     {
-        $projectDir = ArrayReader::fromArray($container->getParameterBag()->all())
-            ->requireString('kernel.project_dir');
-
+        // Where Composer installed derafu/form, wherever the vendor directory
+        // is.
         $container->prependExtensionConfig('framework', [
             'asset_mapper' => [
                 'paths' => [
-                    $projectDir . '/vendor/derafu/form/resources/js' => 'derafu-form',
+                    ImportMapEntriesPass::scriptsDirectory() => 'derafu-form',
                 ],
             ],
         ]);

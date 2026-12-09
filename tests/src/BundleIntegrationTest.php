@@ -32,8 +32,10 @@ use Derafu\TestsFormBundle\Fixture\SecondBundle;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\AssetMapper\AssetMapperInterface;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Exception\RuntimeException;
 use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
 use Symfony\Component\Filesystem\Filesystem;
@@ -88,6 +90,23 @@ final class BundleIntegrationTest extends TestCase
         return $path;
     }
 
+    /**
+     * The entries of the import map for the scripts of derafu/form, as
+     * Composer installed them.
+     *
+     * @return array<string, array{path: string}>
+     */
+    private function scriptEntries(): array
+    {
+        $entries = [];
+        foreach (glob(InstalledVersions::getInstallPath('derafu/form') . '/resources/js/*.js') ?: [] as $file) {
+            $entries['derafu-form/' . basename($file)] = ['path' => 'derafu-form/' . basename($file)];
+        }
+        self::assertNotEmpty($entries);
+
+        return $entries;
+    }
+
     private function container(): ContainerBuilder
     {
         $container = new ContainerBuilder();
@@ -104,11 +123,8 @@ final class BundleIntegrationTest extends TestCase
      */
     private function boot(array $config = [], array $bundles = []): Kernel
     {
-        // Model a consuming Composer project's existing JavaScript assets.
-        (new Filesystem())->mirror(
-            InstalledVersions::getInstallPath('derafu/form') . '/resources/js',
-            $this->project . '/vendor/derafu/form/resources/js',
-        );
+        // The project has no vendor directory: the packages are where Composer
+        // installed them for these tests.
         $this->kernel = new Kernel($this->project, $config, $bundles);
         $this->kernel->boot();
 
@@ -125,7 +141,7 @@ final class BundleIntegrationTest extends TestCase
         self::assertSame('derafu_form', $extension->getAlias());
         $extension->prepend($container);
         self::assertSame([
-            ['asset_mapper' => ['paths' => [$this->project . '/vendor/derafu/form/resources/js' => 'derafu-form']]],
+            ['asset_mapper' => ['paths' => [InstalledVersions::getInstallPath('derafu/form') . '/resources/js' => 'derafu-form']]],
         ], $container->getExtensionConfig('framework'));
         $this->write('resources/forms/contact.form.php', "<?php return ['data' => ['name' => 'Ada']];");
         $container = $this->boot()->getContainer();
@@ -213,14 +229,19 @@ final class BundleIntegrationTest extends TestCase
         (new FormPathsPass())->process($container);
     }
 
-    public function testExtensionRejectsAnInvalidProjectDirectory(): void
+    public function testAssetMapperServesTheScriptsWhenTheVendorIsNotInTheProject(): void
     {
-        $container = $this->container();
-        $container->setParameter('kernel.project_dir', []);
-        $this->expectException(TypeMismatchException::class);
-        $extension = (new DerafuFormBundle())->getContainerExtension();
-        self::assertInstanceOf(PrependExtensionInterface::class, $extension);
-        $extension->prepend($container);
+        $assets = $this->boot()->getContainer()->get('test.service_container');
+        self::assertInstanceOf(ContainerInterface::class, $assets);
+        $mapper = $assets->get(AssetMapperInterface::class);
+        self::assertInstanceOf(AssetMapperInterface::class, $mapper);
+        $asset = $mapper->getAsset('derafu-form/collection-widget.js');
+        self::assertNotNull($asset);
+        self::assertSame(
+            realpath(InstalledVersions::getInstallPath('derafu/form') . '/resources/js/collection-widget.js'),
+            realpath($asset->sourcePath),
+        );
+        self::assertDirectoryDoesNotExist($this->project . '/vendor');
     }
 
     public function testImportMapRejectsAnInvalidProjectDirectory(): void
@@ -233,14 +254,13 @@ final class BundleIntegrationTest extends TestCase
 
     public function testMissingImportMapIsLeftAbsent(): void
     {
-        $this->write('vendor/derafu/form/resources/js/widget.js', 'export {};');
         (new ImportMapEntriesPass())->process($this->container());
         self::assertFileDoesNotExist($this->project . '/importmap.php');
     }
 
-    public function testMissingJavascriptDirectoryLeavesTheImportMapUnchanged(): void
+    public function testImportMapWithEveryScriptIsLeftAsItIs(): void
     {
-        $original = "<?php return ['app' => ['path' => './app.js', 'preload' => true]];";
+        $original = '<?php return ' . var_export(['app' => ['path' => './app.js', 'preload' => true]] + $this->scriptEntries(), true) . ';';
         $path = $this->write('importmap.php', $original);
         (new ImportMapEntriesPass())->process($this->container());
         self::assertSame($original, file_get_contents($path));
@@ -248,22 +268,20 @@ final class BundleIntegrationTest extends TestCase
 
     public function testImportMapAddsOnlyMissingEntriesAndPreservesExistingValues(): void
     {
-        $this->write('vendor/derafu/form/resources/js/widget.js', 'export {};');
-        $this->write('vendor/derafu/form/resources/js/custom.js', 'export {};');
-        $this->write('vendor/derafu/form/resources/js/ignored.txt', 'ignored');
         $existing = [
             'app' => ['path' => './app.js', 'preload' => true, 'metadata' => ['version' => 2]],
-            'derafu-form/custom.js' => ['path' => './custom.js', 'preload' => false],
+            'derafu-form/json-editor.js' => ['path' => './custom.js', 'preload' => false],
         ];
         $header = "<?php\n\n// Project imports.\n";
         $path = $this->write('importmap.php', $header . "return [
             'app' => ['path' => './app.js', 'preload' => true, 'metadata' => ['version' => 2]],
-            'derafu-form/custom.js' => ['path' => './custom.js', 'preload' => false],
+            'derafu-form/json-editor.js' => ['path' => './custom.js', 'preload' => false],
         ];");
         $pass = new ImportMapEntriesPass();
         $pass->process($this->container());
         $actual = require $path;
-        self::assertSame($existing + ['derafu-form/widget.js' => ['path' => 'derafu-form/widget.js']], $actual);
+        self::assertSame($existing + $this->scriptEntries(), $actual);
+        self::assertArrayHasKey('derafu-form/collection-widget.js', $actual);
         $content = file_get_contents($path);
         self::assertIsString($content);
         self::assertStringStartsWith($header, $content);
@@ -273,13 +291,9 @@ final class BundleIntegrationTest extends TestCase
 
     public function testAlternativePhpArraySyntaxProducesAValidImportMap(): void
     {
-        $this->write('vendor/derafu/form/resources/js/widget.js', 'export {};');
         $path = $this->write('importmap.php', "<?php return array('app' => array('path' => './app.js'));");
         (new ImportMapEntriesPass())->process($this->container());
-        self::assertSame([
-            'app' => ['path' => './app.js'],
-            'derafu-form/widget.js' => ['path' => 'derafu-form/widget.js'],
-        ], require $path);
+        self::assertSame(['app' => ['path' => './app.js']] + $this->scriptEntries(), require $path);
     }
 
     /** @return iterable<string, array{mixed}> */
@@ -325,7 +339,6 @@ final class BundleIntegrationTest extends TestCase
         if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
             self::markTestSkipped('Root can write read-only files.');
         }
-        $this->write('vendor/derafu/form/resources/js/widget.js', 'export {};');
         $path = $this->write('importmap.php', '<?php return [];');
         chmod($path, 0444);
         try {
