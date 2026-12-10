@@ -21,12 +21,10 @@ use Derafu\Form\Contract\Factory\FormFactoryInterface;
 use Derafu\Form\Contract\FormInterface;
 use Derafu\Form\Contract\Processor\FormDataProcessorInterface;
 use Derafu\Form\Contract\Renderer\FormRendererInterface;
-use Derafu\Form\Contract\Type\TypeRegistryInterface;
-use Derafu\Form\Contract\Type\TypeResolverInterface;
+use Derafu\Form\Contract\Schema\SchemaGuesserInterface;
 use Derafu\Form\Factory\TranslatingFormFactory;
 use Derafu\Form\Renderer\FormTwigExtension;
-use Derafu\Form\Type\TypeRegistry;
-use Derafu\Form\Type\TypeResolver;
+use Derafu\Form\Schema\SchemaGuesser;
 use Derafu\Renderer\Contract\RendererInterface;
 use Derafu\TestsFormBundle\Fixture\Kernel;
 use Derafu\Translation\Exception\Core\TranslatableLogicException;
@@ -132,8 +130,7 @@ final class ServicesTest extends TestCase
             }
         }
         self::assertInstanceOf(TranslatingFormFactory::class, $this->service(FormFactoryInterface::class));
-        self::assertInstanceOf(TypeRegistry::class, $this->service(TypeRegistryInterface::class));
-        self::assertInstanceOf(TypeResolver::class, $this->service(TypeResolverInterface::class));
+        self::assertInstanceOf(SchemaGuesser::class, $this->service(SchemaGuesserInterface::class));
     }
 
     public function testSymfonyTwigConsumesTheSharedExtensionAndRendersARealForm(): void
